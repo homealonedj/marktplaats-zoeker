@@ -10,16 +10,24 @@ Mac-app die Marktplaats voor je in de gaten houdt. Typ wat je zoekt; komt er iet
 
 Nodig: macOS 13 of nieuwer, Apple Silicon of Intel.
 
+### Makkelijkst: één regel in Terminal
+
+Open Terminal (Cmd+spatie, typ `Terminal`), plak deze regel en druk op Enter. Hij downloadt de app van deze pagina, zet hem in Programma's en start hem. Zo markeert je Mac de app niet als download uit een browser.
+
+```
+mkdir -p /tmp/mz && curl -fL -o /tmp/mz.dmg https://github.com/homealonedj/marktplaats-zoeker/releases/latest/download/Marktplaats-Zoeker.dmg && hdiutil attach -quiet -nobrowse -mountpoint /tmp/mz /tmp/mz.dmg && rm -rf "/Applications/Marktplaats Zoeker.app" && ditto "/tmp/mz/Marktplaats Zoeker.app" "/Applications/Marktplaats Zoeker.app" && hdiutil detach -quiet /tmp/mz && chmod -R u+w "/Applications/Marktplaats Zoeker.app" && xattr -cr "/Applications/Marktplaats Zoeker.app" && codesign --force --deep --sign - "/Applications/Marktplaats Zoeker.app" && open "/Applications/Marktplaats Zoeker.app"
+```
+
+Daarna open je de app gewoon met een dubbelklik.
+
+### Of met de .dmg
+
 1. Download `Marktplaats-Zoeker.dmg` bij [Releases](../../releases/latest).
 2. Open hem en sleep de app naar Applications.
 3. Open de app. Je Mac houdt hem de eerste keer tegen, omdat hij niet bij Apple is aangemeld. Klik op **Gereed**.
 4. Ga naar **Systeeminstellingen > Privacy en beveiliging** en klik op **Open toch**.
 
-Zegt je Mac dat de app beschadigd is? Plak dit in Terminal:
-
-```
-chmod -R u+w "/Applications/Marktplaats Zoeker.app" && xattr -cr "/Applications/Marktplaats Zoeker.app" && codesign --force --deep --sign - "/Applications/Marktplaats Zoeker.app" && open "/Applications/Marktplaats Zoeker.app"
-```
+Zegt je Mac dat de app beschadigd is? Gebruik dan de Terminal-regel hierboven.
 
 ## Wat kan hij
 
