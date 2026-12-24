@@ -1,0 +1,36 @@
+const http=require('http'),fs=require('fs'),assert=require('assert');
+const {app,shell,ipcMain}=require('electron'); const {execSync}=require('child_process');
+process.env.ZOEKER_DATA='/tmp/zd'; fs.rmSync('/tmp/zd',{recursive:true,force:true});
+process.env.ZOEKER_TEST_URL='http://127.0.0.1:8099/#x';
+const L=require('./app/logic.js');let geenlink=null,metfoto=null,extra=[],leeg=false,code=200; const opened=[]; shell.openExternal=u=>{opened.push(u);return Promise.resolve()};
+const svg="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='70'%3E%3Crect width='90' height='70' fill='%23567'/%3E%3C/svg%3E";
+const li=([id,t,p,pl,d])=>`<li class="hz-Listing hz-Listing--list-item"><a ${id==='geen'?'':`href="/v/muziek/dj/${id}-x?c=1"`}><img src="${id==='geen'?geenlink:id==='m77'?metfoto:svg}"><span class="ListingTitle_hz-Listing-title-new__a">${t}</span><h5 class="ListingPrice_hz-Listing-price__p">${p}</h5><span class="ListingDate_hz-Listing-date__O">${d}</span><span class="ListingLocationDetails_hz-Listing-location-label__E">${pl}</span></a></li>`;
+const basis=[['a15','Dj booth cdj 3000','€ 995,00','X','20 dec 26'],['m1','Pioneer CDJ-3000 2 stuks NIEUW','€ 4.400,00','Utrecht','Gisteren'],['m2','Pioneer CDJ 3000 / A9 set + stofkappen','Bieden','Zoetermeer','14 dec 26'],['m3','Studio huren','€ 10,00','Amersfoort','3 dec 26']];
+http.createServer((q,r)=>{r.statusCode=code;r.setHeader('content-type','text/html;charset=utf-8');r.end(`<ul>${leeg?'':[...extra,...basis].map(li).join('')}</ul><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({props:{pageProps:{searchRequestAndResponse:{listings:leeg?[]:[{itemId:'m9',title:'CDJ 3000 flightcase',priceInfo:{priceCents:7500,priceType:'FIXED'},location:{cityName:'Lelystad'},date:'1 okt 26',vipUrl:'/v/a/b/m9-z'}]}}}})}</script>`)}).listen(8099);
+const {test}=require('./app/main.js'); const w=ms=>new Promise(r=>setTimeout(r,ms));
+const shot=async(win,f)=>fs.writeFileSync(f,(await win.webContents.capturePage()).toPNG());
+assert(!app.isReady()); app.emit('activate'); app.emit('second-instance');
+app.whenReady().then(async()=>{try{ assert(test.win,'venster na opstarten');
+ await w(2500); await shot(test.win,'/tmp/s0.png');
+ const js=(win,c)=>win.webContents.executeJavaScript(c);
+ await js(test.win,`term.value='cdj 3000';max.value='5.000';naam.value='Spelers voor de booth';f.requestSubmit()`);
+ await w(7500); let z=test.data.zoek[0]; assert(z.laatsteCheck); assert.equal(z.items.length,5); assert.equal(z.maxPrijs,5000); assert(!test.meld,'geen melding bij begin'); assert(!z.halfBegin);
+ extra=[['m20','Pioneer CDJ-3000 zo goed als nieuw','€ 1.950,00','Almere','Vandaag'],['m21','CDJ 3000 te duur','€ 9.000,00','Ede','Vandaag'],['m22','Oude CDJ 3000','€ 1.000,00','Ede','1 okt 26']];
+ await test.plan([z]); await w(1200);
+ let k=await js(test.meld,`document.body.innerText`); console.log(k); assert(k.includes('zo goed als nieuw')&&!k.includes('duur')&&!k.includes('Oude')); assert(test.meld.isVisible());
+ await shot(test.meld,'/tmp/s1.png'); await shot(test.win,'/tmp/s2.png');
+ await js(test.meld,`document.querySelector('.k').click()`); await w(400); assert.deepEqual(opened,['https://www.marktplaats.nl/v/muziek/dj/m20-x']); assert(!test.meld.isVisible());
+ await test.plan([z]); await w(300); assert(!test.meld.isVisible(),'niet dubbel');
+ extra=[30,31,32,33,34,35].map(n=>['m'+n,'CDJ-3000 nr '+n,'Bieden','Urk','Vandaag']); await test.plan([z]); await w(900); assert((await js(test.meld,`document.body.innerText`)).includes('Nog 3')); await shot(test.meld,'/tmp/s3.png');
+ await w(21500); assert(!test.meld.isVisible(),'verdwijnt vanzelf');
+ assert.equal(test.data.interval,1); const t0=z.geprobeerd; await w(Math.max(0,t0+76000-Date.now())); assert(z.geprobeerd-t0>=60000&&z.geprobeerd-t0<75000,'elke minuut'); console.log('tussentijd',z.geprobeerd-t0);
+ code=403; await test.plan([z]); assert(/weigert/.test(z.fout)); code=200;
+ // eerst leeg, daarna eerste vondst => melding
+ leeg=true; await js(test.win,`zoeker.doe('nieuw',{term:'cdj 3000 zeldzaam',exact:false})`); await w(20000); const y=test.data.zoek[0]; assert(y.laatsteCheck&&!y.items.length); leeg=false; extra=[]; await test.plan([y]); await w(600); assert(test.meld.isVisible(),'eerste vondst');
+ await js(test.win,`zoeker.doe('weg',{id:'${y.id}'})`); assert.equal(JSON.parse(fs.readFileSync('/tmp/zd/zoekopdrachten.json')).zoek.length,1);
+ // advertentie zonder link, later met id: 1 melding
+ test.meld.webContents.executeJavaScript(`document.querySelectorAll('.x').forEach(x=>x.click())`); await w(500);
+ const U='https://images.marktplaats.com/images/b244265e-771c-4df0-8e62-d0e78144d956?rule=1';
+ geenlink=U; extra=[['geen','CDJ 3000 zonder link','Bieden','Urk','Vandaag']]; await test.plan([z]); await w(500); assert(z.items.find(i=>i.id==='xb244265e-771c-4df0-8e62-d0e78144d956')?.nieuw); assert(test.meld.isVisible());
+ extra=[['m77','CDJ 3000 zonder link','Bieden','Urk','Vandaag']]; geenlink=null; metfoto=U; await test.plan([z]); assert.equal(z.items.filter(i=>/zonder link/.test(i.titel)).length,1); assert.deepEqual(L.bepaalNieuw(z.items,z),[]);
+ console.log('ALLES OK');}catch(e){console.log('FOUT',e)} app.exit()});

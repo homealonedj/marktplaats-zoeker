@@ -1,0 +1,7 @@
+{
+  "name": "marktplaats-zoeker",
+  "version": "1.2.1",
+  "private": true,
+  "scripts": { "start": "electron app", "test": "electron test.js" },
+  "devDependencies": { "electron": "45.8.2" }
+}
